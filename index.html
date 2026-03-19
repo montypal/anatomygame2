@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anatomy Academy: Division A Showdown</title>
+    <style>
+        :root {
+            --primary: #2980b9;
+            --secondary: #3498db;
+            --team1: #8e44ad;
+            --team2: #e67e22;
+            --success: #27ae60;
+            --danger: #c0392b;
+            --bg-color: #ecf0f1;
+            --text-color: #2c3e50;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 800px;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        h1, h2 { text-align: center; color: var(--primary); margin-top: 0; }
+        
+        /* Scoreboard */
+        #scoreboard {
+            display: none;
+            justify-content: space-between;
+            background: #f8f9f9;
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: 2px solid #bdc3c7;
+        }
+        .score-t1 { color: var(--team1); }
+        .score-t2 { color: var(--team2); }
+        
+        .turn-indicator {
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 8px;
+            color: white;
+            transition: background-color 0.3s;
+        }
+
+        /* Player Selection */
+        .player-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+        }
+        .player-label {
+            display: flex;
+            align-items: center;
+            background: #f4f6f7;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .player-label:hover { border-color: var(--primary); }
+        .player-label input { margin-right: 15px; transform: scale(1.5); }
+
+        /* Teams Reveal */
+        .teams-container {
+            display: flex;
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .team-box {
+            flex: 1;
+            padding: 20px;
+            border-radius: 12px;
+            color: white;
+            text-align: center;
+        }
+        .team1-box { background-color: var(--team1); }
+        .team2-box { background-color: var(--team2); }
+        .team-box ul { list-style-type: none; padding: 0; font-size: 1.3rem; line-height: 1.8; font-weight: bold;}
+
+        /* Questions */
+        #question-text { font-size: 1.4rem; line-height: 1.5; margin-bottom: 30px; font-weight: 600; }
+        .options-grid { display: flex; flex-direction: column; gap: 12px; }
+        
+        button.option-btn {
+            background: white; border: 2px solid #bdc3c7; color: var(--text-color);
+            padding: 16px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;
+            text-align: left; transition: all 0.2s; font-weight: 500;
+        }
+        button.option-btn:hover:not(:disabled) { background-color: #f0f3f4; border-color: var(--primary); }
+        button.option-btn.correct { background-color: #d5f5e3 !important; border-color: var(--success) !important; color: #145a32 !important; }
+        button.option-btn.wrong { background-color: #fadbd8 !important; border-color: var(--danger) !important; color: #7b241c !important; }
+        button.option-btn:disabled { cursor: not-allowed; opacity: 0.9; }
+
+        #feedback-area {
+            margin-top: 25px; padding: 20px; border-radius: 8px; display: none;
+            line-height: 1.5; font-size: 1.1rem; font-weight: 500;
+        }
+        #feedback-area.show-correct { display: block; background-color: #d5f5e3; border-left: 5px solid var(--success); color: #145a32; }
+        #feedback-area.show-wrong { display: block; background-color: #fadbd8; border-left: 5px solid var(--danger); color: #7b241c; }
+
+        /* Controls */
+        .btn-primary {
+            background: var(--primary); color: white; border: none; padding: 15px 30px;
+            border-radius: 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer;
+            display: block; width: 100%; margin-top: 30px; transition: background 0.2s;
+        }
+        .btn-primary:hover { background: #1a252f; }
+        #next-btn { display: none; background: #2ecc71; }
+        #next-btn:hover { background: #27ae60; }
+        #end-btn { background: transparent; border: none; color: #95a5a6; text-decoration: underline; cursor: pointer; font-size: 1rem; width: auto; margin: 20px auto 0 auto;}
+        #end-btn:hover { color: var(--danger); }
+
+        .hidden { display: none !important; }
+
+        /* Career Milestone Modal */
+        #milestone-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 9999;
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        }
+        #milestone-overlay.active { opacity: 1; pointer-events: auto; }
+        .milestone-card {
+            background: linear-gradient(135deg, #2980b9, #8e44ad);
+            padding: 40px; border-radius: 20px; text-align: center; color: white;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5); transform: scale(0.5);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 500px;
+        }
+        #milestone-overlay.active .milestone-card { transform: scale(1); }
+        .milestone-icon {
+            font-size: 6rem; margin-bottom: 15px; display: inline-block;
+            animation: bounce 2s infinite ease-in-out;
+        }
+        .milestone-card h1 { color: #f1c40f; font-size: 2rem; margin-bottom: 15px; }
+        .milestone-card p { font-size: 1.2rem; font-weight: 500; line-height: 1.5; }
+        .btn-continue {
+            background: #f1c40f; color: #2c3e50; border: none; padding: 12px 25px;
+            border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer;
+            margin-top: 20px;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="milestone-overlay">
+        <div class="milestone-card">
+            <div class="milestone-icon" id="milestone-icon">🔬</div>
+            <h1 id="milestone-title">Science Rocks!</h1>
+            <p id="milestone-desc">Keep up the great work!</p>
+            <button class="btn-continue" onclick="closeMilestone()">Keep Playing</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="scoreboard">
+            <div class="score-t1">Team 1: <span id="s1">0</span></div>
+            <div>Q: <span id="q-counter">1</span> / 100</div>
+            <div class="score-t2">Team 2: <span id="s2">0</span></div>
+        </div>
+        
+        <div id="turn-banner" class="turn-indicator hidden"></div>
+
+        <div id="screen-selection">
+            <h1>Anatomy Academy</h1>
+            <h2>Player Setup</h2>
+            <div class="player-grid">
+                <label class="player-label"><input type="checkbox" value="Ian" checked> Ian</label>
+                <label class="player-label"><input type="checkbox" value="Austin" checked> Austin</label>
+                <label class="player-label"><input type="checkbox" value="Aria" checked> Aria</label>
+                <label class="player-label"><input type="checkbox" value="Allison" checked> Allison</label>
+            </div>
+            <button class="btn-primary" onclick="generateTeams()">Create Teams</button>
+        </div>
+
+        <div id="screen-teams" class="hidden">
+            <h1>Teams Assigned!</h1>
+            <div class="teams-container">
+                <div class="team-box team1-box">
+                    <h2>Team 1</h2>
+                    <ul id="team1-list"></ul>
+                </div>
+                <div class="team-box team2-box">
+                    <h2>Team 2</h2>
+                    <ul id="team2-list"></ul>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="startGame()">Start Game!</button>
+        </div>
+
+        <div id="screen-game" class="hidden">
+            <div id="question-text">Loading question...</div>
+            <div id="options-container" class="options-grid"></div>
+            <div id="feedback-area"></div>
+            <button class="btn-primary" id="next-btn" onclick="nextQuestion()">Next Question &rarr;</button>
+            <button id="end-btn" onclick="showResults()">End Test & View Score</button>
+        </div>
+
+        <div id="screen-results" class="hidden text-center">
+            <h1>Game Over!</h1>
+            <h2 id="winner-text" style="font-size: 2.5rem; margin: 20px 0;"></h2>
+            <div class="teams-container" style="color: black;">
+                <div class="team-box" style="background: #f4f6f7; color: var(--team1); border: 3px solid var(--team1);">
+                    <h3>Team 1 Final</h3>
+                    <p style="font-size: 3rem; font-weight: bold; margin: 10px 0;" id="final-s1">0</p>
+                </div>
+                <div class="team-box" style="background: #f4f6f7; color: var(--team2); border: 3px solid var(--team2);">
+                    <h3>Team 2 Final</h3>
+                    <p style="font-size: 3rem; font-weight: bold; margin: 10px 0;" id="final-s2">0</p>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="location.reload()">Play Again</button>
+        </div>
+    </div>
+
+<script>
+    // --- 100 ANATOMY ACADEMY QUESTIONS (Div A Rules) ---
+    const allQuestions = [
+        // NERVOUS SYSTEM
+        { q: "What is the basic working unit of the nervous system?", opts: ["Neuron", "Glial cell", "Nephron", "Osteon"], a: 0, exp: "Neurons are the nerve cells that transmit signals." },
+        { q: "Which cells in the nervous system support and protect the neurons?", opts: ["Red blood cells", "Glial cells", "White blood cells", "Muscle cells"], a: 1, exp: "Glial cells provide support, nutrition, and protection for neurons." },
+        { q: "Which part of the brain controls voluntary movement and balance?", opts: ["Cerebrum", "Brainstem", "Cerebellum", "Hypothalamus"], a: 2, exp: "The cerebellum is responsible for balance and coordination." },
+        { q: "The brain and the spinal cord make up which system?", opts: ["Peripheral Nervous System", "Central Nervous System", "Endocrine System", "Sensory System"], a: 1, exp: "The CNS consists of the brain and spinal cord." },
+        { q: "What is an automatic, involuntary response to a stimulus called?", opts: ["Reflex arc", "Action potential", "Motor pathway", "Cranial nerve"], a: 0, exp: "A reflex arc creates an automatic response, like pulling your hand away from a hot stove." },
+        { q: "Which disease involves the immune system attacking the protective myelin sheath of nerves?", opts: ["Meningitis", "Osteoporosis", "Multiple Sclerosis (MS)", "Diabetes"], a: 2, exp: "MS is a disease where the myelin sheath is damaged." },
+        { q: "What is an infection or inflammation of the protective membranes surrounding the brain and spinal cord?", opts: ["Arthritis", "Meningitis", "Psoriasis", "Asthma"], a: 1, exp: "Meningitis affects the meninges (protective membranes)." },
+        { q: "Nerves that branch directly out of the brain are called:", opts: ["Spinal nerves", "Cranial nerves", "Motor nerves", "Glial nerves"], a: 1, exp: "Cranial nerves emerge directly from the brain." },
+        { q: "Which part of a neuron receives incoming signals from other neurons?", opts: ["Axon", "Myelin", "Dendrite", "Soma"], a: 2, exp: "Dendrites are the tree-like branches that receive signals." },
+        { q: "Which part of the brain controls breathing, heart rate, and digestion?", opts: ["Cerebrum", "Cerebellum", "Brainstem", "Frontal Lobe"], a: 2, exp: "The brainstem controls involuntary, life-sustaining functions." },
+        { q: "What is the largest part of the human brain, responsible for thinking and memory?", opts: ["Cerebellum", "Brainstem", "Cerebrum", "Thalamus"], a: 2, exp: "The cerebrum is the largest part of the brain." },
+        { q: "Motor pathways carry signals from the ______ to the ______.", opts: ["Brain; Muscles", "Muscles; Brain", "Skin; Brain", "Eyes; Brain"], a: 0, exp: "Motor pathways send commands from the CNS to the muscles." },
+        { q: "Sensory pathways carry signals from the ______ to the ______.", opts: ["Brain; Muscles", "Senses; Brain", "Spinal cord; Nerves", "Bones; Muscles"], a: 1, exp: "Sensory pathways send information from the body to the CNS." },
+        { q: "Which of the following is NOT a type of neuron?", opts: ["Sensory neuron", "Motor neuron", "Interneuron", "Osteocyte"], a: 3, exp: "An osteocyte is a bone cell, not a neuron." },
+        { q: "What is the gap between two neurons called?", opts: ["Synapse", "Axon", "Dendrite", "Ventricle"], a: 0, exp: "The synapse is the small gap where neurotransmitters pass signals." },
+        { q: "What insulates the axon of a neuron to help signals travel faster?", opts: ["Synapse", "Myelin sheath", "Dura mater", "Cartilage"], a: 1, exp: "The myelin sheath acts like insulation on an electrical wire." },
+        { q: "Which part of the brain is divided into left and right hemispheres?", opts: ["Cerebellum", "Brainstem", "Cerebrum", "Spinal cord"], a: 2, exp: "The cerebrum is divided into two hemispheres." },
+
+        // SENSORY SYSTEM
+        { q: "Which sensory receptors in the eye are responsible for color vision?", opts: ["Rods", "Cones", "Hair cells", "Mechanoreceptors"], a: 1, exp: "Cones detect color, while rods are better for low-light vision." },
+        { q: "Which part of the eye regulates the amount of light that enters?", opts: ["Retina", "Lens", "Iris", "Optic nerve"], a: 2, exp: "The iris changes size to control how much light enters through the pupil." },
+        { q: "What is the snail-shaped structure in the inner ear that helps with hearing?", opts: ["Tympanic membrane", "Cochlea", "Semicircular canals", "Pinna"], a: 1, exp: "The cochlea contains fluid and hair cells that translate sound waves." },
+        { q: "Which receptors in the skin respond to pressure and touch?", opts: ["Photoreceptors", "Thermoreceptors", "Mechanoreceptors", "Chemoreceptors"], a: 2, exp: "Mechanoreceptors respond to mechanical forces like touch and pressure." },
+        { q: "What is the scientific name for the eardrum?", opts: ["Cochlea", "Tympanic membrane", "Ossicle", "Cornea"], a: 1, exp: "The tympanic membrane vibrates when sound waves hit it." },
+        { q: "Which part of the inner ear is responsible for helping you keep your balance?", opts: ["Cochlea", "Semicircular canals", "Anvil", "Stirrup"], a: 1, exp: "The semicircular canals are filled with fluid to detect head movement and maintain balance." },
+        { q: "Olfactory receptors are responsible for which sense?", opts: ["Taste", "Sight", "Hearing", "Smell"], a: 3, exp: "Olfaction refers to the sense of smell." },
+        { q: "Where are the taste buds located on the tongue?", opts: ["Inside the papillae", "On the uvula", "On the hard palate", "Under the teeth"], a: 0, exp: "Taste buds are located inside the small bumps on the tongue called papillae." },
+        { q: "What carries visual information from the eye to the brain?", opts: ["Auditory nerve", "Olfactory nerve", "Optic nerve", "Spinal cord"], a: 2, exp: "The optic nerve transmits visual data to the brain." },
+        { q: "Which of the following is NOT one of the five basic tastes?", opts: ["Sweet", "Spicy", "Umami", "Sour"], a: 1, exp: "The five basic tastes are sweet, sour, salty, bitter, and umami. Spicy is a pain/temperature sensation." },
+        { q: "What clear, dome-shaped tissue covers the front of the eye?", opts: ["Retina", "Iris", "Cornea", "Sclera"], a: 2, exp: "The cornea protects the eye and helps focus light." },
+        { q: "Which part of the eye contains the photoreceptors (rods and cones)?", opts: ["Lens", "Cornea", "Pupil", "Retina"], a: 3, exp: "The retina is the light-sensitive layer at the back of the eye." },
+        { q: "What are the three tiny bones in the middle ear called?", opts: ["Carpals", "Tarsals", "Ossicles", "Phalanges"], a: 2, exp: "The ossicles (malleus, incus, stapes) transmit sound vibrations." },
+        { q: "Thermoreceptors in the skin are responsible for detecting:", opts: ["Pain", "Light", "Temperature", "Chemicals"], a: 2, exp: "Thermoreceptors detect changes in heat and cold." },
+        { q: "Which sense uses chemoreceptors?", opts: ["Sight", "Hearing", "Touch", "Taste"], a: 3, exp: "Taste (and smell) rely on chemoreceptors to detect chemicals in food and air." },
+        { q: "The white part of the eye is called the:", opts: ["Cornea", "Sclera", "Iris", "Retina"], a: 1, exp: "The sclera is the tough, white outer layer of the eye." },
+
+        // ENDOCRINE SYSTEM
+        { q: "What are the chemical messengers produced by endocrine glands called?", opts: ["Enzymes", "Neurotransmitters", "Hormones", "Antibodies"], a: 2, exp: "Hormones are chemical messengers that travel through the blood." },
+        { q: "Which gland is often called the 'master gland'?", opts: ["Thyroid", "Pituitary", "Adrenal", "Pancreas"], a: 1, exp: "The pituitary gland controls many other endocrine glands." },
+        { q: "Which organ produces insulin and glucagon?", opts: ["Liver", "Stomach", "Pancreas", "Kidney"], a: 2, exp: "The pancreas produces insulin and glucagon to regulate blood sugar." },
+        { q: "What does insulin do in the body?", opts: ["Raises blood sugar", "Lowers blood sugar", "Increases heart rate", "Controls sleep"], a: 1, exp: "Insulin helps cells absorb glucose, lowering blood sugar levels." },
+        { q: "A lack of insulin production results in which disease?", opts: ["Type 1 Diabetes Mellitus", "Multiple Sclerosis", "Osteoporosis", "Meningitis"], a: 0, exp: "In Type 1 Diabetes, the pancreas does not make enough insulin." },
+        { q: "Which gland sits on top of the kidneys and releases adrenaline (epinephrine)?", opts: ["Thyroid", "Adrenal", "Pituitary", "Pineal"], a: 1, exp: "The adrenal glands release adrenaline during the 'fight or flight' response." },
+        { q: "Which gland in the neck controls the body's metabolism?", opts: ["Thyroid", "Pancreas", "Pituitary", "Ovary"], a: 0, exp: "The thyroid gland regulates metabolism, growth, and development." },
+        { q: "How do endocrine glands differ from exocrine glands?", opts: ["Endocrine glands have ducts", "Endocrine glands release hormones directly into the blood", "Endocrine glands only exist in the brain", "Endocrine glands produce sweat"], a: 1, exp: "Endocrine glands are ductless and secrete hormones directly into the bloodstream." },
+        { q: "If blood sugar is too low, the pancreas releases _______ to raise it.", opts: ["Insulin", "Glucagon", "Adrenaline", "Estrogen"], a: 1, exp: "Glucagon signals the liver to release stored glucose." },
+        { q: "The system of glands turning on and off to keep the body in balance is called a:", opts: ["Reflex arc", "Negative feedback loop", "Motor pathway", "Digestive cycle"], a: 1, exp: "Negative feedback loops help maintain homeostasis (like a thermostat)." },
+        { q: "Which hormone is heavily involved in regulating the sleep-wake cycle?", opts: ["Melatonin", "Insulin", "Thyroxine", "Adrenaline"], a: 0, exp: "Melatonin, produced by the pineal gland, regulates sleep." },
+        { q: "Hyperthyroidism is a disease where the thyroid gland is:", opts: ["Underactive", "Overactive", "Missing", "Replaced by fat"], a: 1, exp: "Hyperthyroidism means the thyroid produces too much hormone." },
+        { q: "Type 2 Diabetes is primarily characterized by:", opts: ["A complete lack of insulin", "Insulin resistance", "Too much insulin", "A damaged thyroid"], a: 1, exp: "In Type 2 Diabetes, the body's cells become resistant to insulin." },
+        { q: "Which part of the brain links the nervous system to the endocrine system?", opts: ["Cerebellum", "Hypothalamus", "Brainstem", "Frontal lobe"], a: 1, exp: "The hypothalamus controls the pituitary gland, linking the two systems." },
+        { q: "Which hormone is known as the 'fight or flight' hormone?", opts: ["Insulin", "Adrenaline (Epinephrine)", "Melatonin", "Growth Hormone"], a: 1, exp: "Adrenaline prepares the body to react to danger." },
+        { q: "The parathyroid glands primarily help regulate the levels of which mineral?", opts: ["Iron", "Calcium", "Sodium", "Potassium"], a: 1, exp: "The parathyroid glands regulate calcium levels in the blood and bones." },
+        { q: "Which condition causes an enlarged thyroid gland, often looking like a swollen neck?", opts: ["Goiter", "Melanoma", "Scoliosis", "Meningitis"], a: 0, exp: "A goiter is an abnormal enlargement of the thyroid gland." },
+
+        // INTEGUMENTARY SYSTEM
+        { q: "Which of the following is NOT part of the integumentary system?", opts: ["Skin", "Hair", "Nails", "Cartilage"], a: 3, exp: "Cartilage is part of the skeletal system." },
+        { q: "What is the outermost layer of the skin called?", opts: ["Dermis", "Epidermis", "Hypodermis", "Subcutaneous"], a: 1, exp: "The epidermis is the top, protective layer of skin." },
+        { q: "Which layer of the skin contains hair follicles, sweat glands, and blood vessels?", opts: ["Epidermis", "Dermis", "Hypodermis", "Fascia"], a: 1, exp: "The dermis is the thick middle layer containing these structures." },
+        { q: "What pigment gives skin and hair its color and protects against UV radiation?", opts: ["Keratin", "Melanin", "Carotene", "Myosin"], a: 1, exp: "Melanin provides color and UV protection." },
+        { q: "Which vitamin does the skin synthesize when exposed to sunlight?", opts: ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin B12"], a: 2, exp: "The skin synthesizes Vitamin D using sunlight." },
+        { q: "What is the primary function of sweat glands?", opts: ["Thermoregulation (cooling the body)", "Producing hair", "Sensing pressure", "Making vitamin D"], a: 0, exp: "Sweat evaporates to cool the body down." },
+        { q: "A severe burn that destroys the epidermis, dermis, and reaches the underlying tissue is a:", opts: ["First-degree burn", "Second-degree burn", "Third-degree burn", "Sunburn"], a: 2, exp: "Third-degree burns are the most severe, damaging all skin layers." },
+        { q: "What is the most dangerous type of skin cancer?", opts: ["Basal cell carcinoma", "Squamous cell carcinoma", "Melanoma", "Eczema"], a: 2, exp: "Melanoma is the most serious and deadly type of skin cancer." },
+        { q: "Which protein makes up hair, nails, and the tough outer layer of skin?", opts: ["Collagen", "Elastin", "Keratin", "Actin"], a: 2, exp: "Keratin is the tough, fibrous protein in hair and nails." },
+        { q: "What is the deepest layer of the skin, consisting mainly of fat?", opts: ["Epidermis", "Dermis", "Hypodermis (Subcutaneous)", "Stratum corneum"], a: 2, exp: "The hypodermis acts as an insulator and energy reserve." },
+        { q: "What causes goosebumps?", opts: ["Sweat glands contracting", "Arrector pili muscles contracting", "Melanin expanding", "Blood vessels dilating"], a: 1, exp: "Tiny arrector pili muscles pull hairs upright, causing goosebumps." },
+        { q: "Which of the following is a function of the integumentary system?", opts: ["Protection from pathogens", "Digesting food", "Pumping blood", "Filtering blood"], a: 0, exp: "The skin acts as a barrier against germs and injury." },
+        { q: "What type of glands produce oil to keep the skin and hair moisturized?", opts: ["Sweat glands", "Sebaceous glands", "Endocrine glands", "Salivary glands"], a: 1, exp: "Sebaceous (oil) glands secrete sebum to waterproof the skin." },
+        { q: "What is a common way to prevent skin cancer?", opts: ["Wearing sunscreen", "Drinking milk", "Eating sugar", "Exercising daily"], a: 0, exp: "Sunscreen blocks harmful UV rays that cause skin cancer." },
+        { q: "A first-degree burn affects which layer(s) of the skin?", opts: ["Epidermis only", "Epidermis and Dermis", "Dermis only", "Hypodermis"], a: 0, exp: "First-degree burns (like a mild sunburn) only affect the outer epidermis." },
+        { q: "What is the name of a common skin condition that causes red, itchy, inflamed patches?", opts: ["Osteoporosis", "Eczema", "Scoliosis", "Meningitis"], a: 1, exp: "Eczema (atopic dermatitis) causes itchy, inflamed skin." },
+        { q: "Nails grow from an area under the cuticle called the:", opts: ["Nail bed", "Nail matrix", "Sebaceous gland", "Follicle"], a: 1, exp: "The nail matrix is where new nail cells are created." },
+
+        // SKELETAL SYSTEM
+        { q: "How many bones are in the adult human skeleton?", opts: ["106", "206", "306", "406"], a: 1, exp: "An adult human has 206 bones." },
+        { q: "The skull, vertebral column, and rib cage make up the:", opts: ["Appendicular skeleton", "Axial skeleton", "Cartilage system", "Fascia"], a: 1, exp: "The axial skeleton forms the central axis of the body." },
+        { q: "The bones of the arms and legs make up the:", opts: ["Axial skeleton", "Appendicular skeleton", "Spinal cord", "Endocrine system"], a: 1, exp: "The appendicular skeleton includes the limbs and girdles." },
+        { q: "What soft tissue inside bones produces red and white blood cells?", opts: ["Cartilage", "Spongy bone", "Bone marrow", "Periosteum"], a: 2, exp: "Bone marrow is responsible for producing blood cells." },
+        { q: "What flexible connective tissue cushions the ends of bones at joints?", opts: ["Ligament", "Tendon", "Cartilage", "Marrow"], a: 2, exp: "Cartilage prevents bones from rubbing together." },
+        { q: "Which type of joint allows for the widest range of motion, like in the shoulder?", opts: ["Hinge joint", "Ball-and-socket joint", "Pivot joint", "Fixed joint"], a: 1, exp: "Ball-and-socket joints allow movement in almost all directions." },
+        { q: "The knee and elbow are examples of which type of joint?", opts: ["Hinge joint", "Ball-and-socket joint", "Gliding joint", "Suture"], a: 0, exp: "Hinge joints allow back-and-forth movement like a door." },
+        { q: "What connects bone to bone?", opts: ["Tendon", "Cartilage", "Ligament", "Muscle"], a: 2, exp: "Ligaments are tough bands that hold bones together at joints." },
+        { q: "What is the scientific name for the collarbone?", opts: ["Scapula", "Clavicle", "Sternum", "Femur"], a: 1, exp: "The clavicle is the collarbone." },
+        { q: "What is the longest and strongest bone in the human body?", opts: ["Humerus", "Tibia", "Femur", "Fibula"], a: 2, exp: "The femur (thigh bone) is the longest and strongest bone." },
+        { q: "Which disease causes bones to become weak, brittle, and easily fractured?", opts: ["Arthritis", "Scoliosis", "Osteoporosis", "Muscular Dystrophy"], a: 2, exp: "Osteoporosis involves a loss of bone density." },
+        { q: "What is the microscopic, cylindrical unit of compact bone called?", opts: ["Osteon", "Neuron", "Sarcomere", "Myofibril"], a: 0, exp: "Osteons (Haversian systems) are the basic structural units of compact bone." },
+        { q: "What process describes how bones constantly break down and rebuild themselves?", opts: ["Bone ossification", "Bone remodeling", "Bone atrophy", "Bone synthesis"], a: 1, exp: "Bone remodeling is the ongoing replacement of old bone tissue with new bone tissue." },
+        { q: "Which bone protects the brain?", opts: ["Sternum", "Pelvis", "Cranium (Skull)", "Patella"], a: 2, exp: "The cranium encases and protects the brain." },
+        { q: "An abnormal sideways curvature of the spine is called:", opts: ["Osteoporosis", "Scoliosis", "Arthritis", "Tendonitis"], a: 1, exp: "Scoliosis is an abnormal lateral curve of the spine." },
+        { q: "What is a break or crack in a bone called?", opts: ["Sprain", "Strain", "Fracture", "Tear"], a: 2, exp: "A fracture is a broken bone." },
+        { q: "Which joint type connects the bones of the skull and allows no movement?", opts: ["Hinge", "Ball-and-socket", "Fixed (Suture)", "Pivot"], a: 2, exp: "Sutures in the skull are immovable joints." },
+
+        // MUSCULAR SYSTEM
+        { q: "Which type of muscle tissue is voluntary and attaches to bones?", opts: ["Smooth muscle", "Cardiac muscle", "Skeletal muscle", "Epithelial muscle"], a: 2, exp: "Skeletal muscle is the only voluntary muscle type." },
+        { q: "Which type of muscle tissue is found only in the heart?", opts: ["Skeletal muscle", "Cardiac muscle", "Smooth muscle", "Glial muscle"], a: 1, exp: "Cardiac muscle beats involuntarily to pump blood." },
+        { q: "Which type of muscle tissue is found in the walls of the stomach and intestines?", opts: ["Smooth muscle", "Skeletal muscle", "Cardiac muscle", "Striated muscle"], a: 0, exp: "Smooth muscle controls involuntary movements in internal organs." },
+        { q: "What connects muscle to bone?", opts: ["Ligament", "Cartilage", "Tendon", "Fascia"], a: 2, exp: "Tendons attach muscles to bones." },
+        { q: "According to the sliding filament theory, which two proteins slide past each other during muscle contraction?", opts: ["Keratin and Collagen", "Actin and Myosin", "Hemoglobin and Melanin", "Insulin and Glucagon"], a: 1, exp: "Actin and myosin filaments slide to shorten (contract) the muscle." },
+        { q: "When you bend your elbow, the bicep contracts and the tricep relaxes. The contracting bicep is the:", opts: ["Antagonist", "Agonist (Prime Mover)", "Synergist", "Fixator"], a: 1, exp: "The agonist is the main muscle causing the movement." },
+        { q: "In the same elbow bend, the relaxing tricep is the:", opts: ["Agonist", "Synergist", "Antagonist", "Tendon"], a: 2, exp: "The antagonist opposes the action of the agonist." },
+        { q: "A muscle that helps the prime mover work more efficiently is called a:", opts: ["Synergist", "Antagonist", "Ligament", "Cartilage"], a: 0, exp: "Synergists assist the agonist in creating movement." },
+        { q: "If a muscle is not used for a long time, it shrinks and weakens. This is called:", opts: ["Hypertrophy", "Atrophy", "Dystrophy", "Tendonitis"], a: 1, exp: "Atrophy is the wasting away of muscle tissue." },
+        { q: "Which genetic disease causes progressive weakness and loss of muscle mass?", opts: ["Osteoporosis", "Muscular Dystrophy", "Multiple Sclerosis", "Scoliosis"], a: 1, exp: "Muscular dystrophy affects the proteins needed to build healthy muscle." },
+        { q: "What is an injury caused by stretching or tearing a muscle or tendon?", opts: ["Fracture", "Sprain", "Strain", "Dislocation"], a: 2, exp: "A strain involves a muscle/tendon, while a sprain involves a ligament." },
+        { q: "Inflammation of the thick cords that attach muscle to bone is called:", opts: ["Arthritis", "Tendonitis", "Meningitis", "Dermatitis"], a: 1, exp: "Tendonitis is the inflammation of a tendon." },
+        { q: "What is the main function of the muscular system?", opts: ["Producing blood cells", "Filtering waste", "Creating movement and generating heat", "Digesting food"], a: 2, exp: "Muscles create movement and generate body heat when they contract." },
+        { q: "The heart muscle beats automatically without you thinking about it, meaning it is:", opts: ["Voluntary", "Involuntary", "Skeletal", "Appendicular"], a: 1, exp: "Involuntary muscles operate without conscious control." },
+        { q: "What is the basic contracting unit of a skeletal muscle fiber?", opts: ["Osteon", "Neuron", "Sarcomere", "Follicle"], a: 2, exp: "The sarcomere is the basic unit where actin and myosin interact." },
+        { q: "Exercise causes muscles to increase in size and strength, a process known as:", opts: ["Atrophy", "Hypertrophy", "Ossification", "Respiration"], a: 1, exp: "Hypertrophy is the growth of muscle cells due to exercise." },
+        { q: "Which muscle is primarily responsible for helping you breathe by expanding the chest cavity?", opts: ["Bicep", "Quadricep", "Diaphragm", "Gluteus maximus"], a: 2, exp: "The diaphragm is the main muscle of respiration." }
+    ];
+
+    // Array of motivational career graphics/messages using CSS and Emojis
+    const milestones = [
+        { icon: "🩺", title: "Future Doctor!", desc: "Keep studying anatomy, and you could be saving lives as a physician one day!" },
+        { icon: "🔬", title: "Future Researcher!", desc: "Love learning how the body works? You might make the next big medical discovery!" },
+        { icon: "🦴", title: "Future Orthopedist!", desc: "Knowing the skeleton inside and out is the first step to fixing broken bones!" },
+        { icon: "🧠", title: "Future Neurologist!", desc: "The brain is the most complex machine in the universe. Keep mastering it!" },
+        { icon: "🏃‍♀️", title: "Future Physical Therapist!", desc: "Understanding muscles and joints helps people get back on their feet!" },
+        { icon: "🧬", title: "Future Geneticist!", desc: "Science rules! Your knowledge today paves the way for the cures of tomorrow." },
+        { icon: "💉", title: "Future Nurse!", desc: "Healthcare heroes rely on the exact anatomy facts you are learning right now!" },
+        { icon: "👁️", title: "Future Optometrist!", desc: "A career in science helps people see a brighter future. Great job!" },
+        { icon: "🧪", title: "Future Biochemist!", desc: "Hormones, enzymes, and cells! You are speaking the language of life!" },
+        { icon: "🚀", title: "Future Flight Surgeon!", desc: "Even astronauts need doctors who understand human physiology in space!" }
+    ];
+
+    // --- GAME STATE ---
+    let players = [];
+    let team1 = [];
+    let team2 = [];
+    let currentTeam = 1; 
+    let currentTurnIndexT1 = 0;
+    let currentTurnIndexT2 = 0;
+    let scores = { 1: 0, 2: 0 };
+    let questionIndex = 0;
+    let questionsAnswered = 0;
+    let gameQuestions = [];
+
+    // --- INITIALIZATION ---
+    window.onload = () => {
+        // We ensure we only use 100 questions even if array is slightly larger
+        gameQuestions = allQuestions.sort(() => Math.random() - 0.5).slice(0, 100);
+    };
+
+    // --- TEAM GENERATION ---
+    function generateTeams() {
+        const checkboxes = document.querySelectorAll('#screen-selection input:checked');
+        players = Array.from(checkboxes).map(cb => cb.value);
+
+        if (players.length === 0) {
+            alert("Please select at least 1 player!");
+            return;
+        }
+
+        // Alternate assignments
+        let isTeam1 = true;
+        players.forEach(player => {
+            if (isTeam1) team1.push(player);
+            else team2.push(player);
+            isTeam1 = !isTeam1; 
+        });
+
+        // Render Teams
+        document.getElementById('team1-list').innerHTML = team1.length > 0 ? team1.map(p => `<li>${p}</li>`).join('') : '<li>No players</li>';
+        document.getElementById('team2-list').innerHTML = team2.length > 0 ? team2.map(p => `<li>${p}</li>`).join('') : '<li>No players</li>';
+
+        document.getElementById('screen-selection').classList.add('hidden');
+        document.getElementById('screen-teams').classList.remove('hidden');
+    }
+
+    // --- START TRIVIA ---
+    function startGame() {
+        document.getElementById('screen-teams').classList.add('hidden');
+        document.getElementById('scoreboard').style.display = 'flex';
+        document.getElementById('turn-banner').classList.remove('hidden');
+        document.getElementById('screen-game').classList.remove('hidden');
+        
+        loadQuestion();
+    }
+
+    // --- RENDER QUESTION ---
+    function loadQuestion() {
+        document.getElementById('feedback-area').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('options-container').innerHTML = '';
+        
+        // Update turn indicator
+        const banner = document.getElementById('turn-banner');
+        let currentPlayerName = "";
+
+        if (currentTeam === 1) {
+            if (team1.length > 0) {
+                currentPlayerName = team1[currentTurnIndexT1 % team1.length];
+                currentTurnIndexT1++;
+            }
+            banner.innerText = `${currentPlayerName ? currentPlayerName + "'s Turn " : ""} (Team 1)`;
+            banner.style.backgroundColor = "var(--team1)";
+        } else {
+            if (team2.length > 0) {
+                currentPlayerName = team2[currentTurnIndexT2 % team2.length];
+                currentTurnIndexT2++;
+            }
+            banner.innerText = `${currentPlayerName ? currentPlayerName + "'s Turn " : ""} (Team 2)`;
+            banner.style.backgroundColor = "var(--team2)";
+        }
+
+        const qData = gameQuestions[questionIndex];
+        document.getElementById('question-text').innerText = qData.q;
+
+        qData.opts.forEach((optText, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = optText;
+            btn.onclick = () => submitAnswer(i, btn);
+            document.getElementById('options-container').appendChild(btn);
+        });
+    }
+
+    // --- HANDLE ANSWER ---
+    function submitAnswer(selectedIndex, btnElement) {
+        const qData = gameQuestions[questionIndex];
+        const isCorrect = (selectedIndex === qData.a);
+
+        // Lock Buttons
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach((btn, i) => {
+            btn.disabled = true;
+            if (i === qData.a) btn.classList.add('correct');
+        });
+
+        const feedbackArea = document.getElementById('feedback-area');
+        feedbackArea.style.display = 'block';
+
+        if (isCorrect) {
+            scores[currentTeam] += 1;
+            document.getElementById(`s${currentTeam}`).innerText = scores[currentTeam];
+            feedbackArea.className = "show-correct";
+            feedbackArea.innerHTML = `<strong>Correct! +1 Point to Team ${currentTeam}</strong><br><br>${qData.exp}`;
+        } else {
+            btnElement.classList.add('wrong');
+            feedbackArea.className = "show-wrong";
+            feedbackArea.innerHTML = `<strong>Incorrect!</strong><br><br>${qData.exp}`;
+        }
+
+        document.getElementById('next-btn').style.display = 'block';
+        questionsAnswered++;
+    }
+
+    // --- NEXT QUESTION & MILESTONES ---
+    function nextQuestion() {
+        // Check Milestone (Every 5 questions)
+        if (questionsAnswered > 0 && questionsAnswered % 5 === 0 && questionsAnswered !== 100) {
+            showMilestone();
+            return; // pause flow
+        }
+        
+        proceedToNext();
+    }
+
+    function proceedToNext() {
+        questionIndex++;
+        document.getElementById('q-counter').innerText = questionIndex + 1;
+        
+        if (questionIndex >= gameQuestions.length) {
+            showResults();
+        } else {
+            // Swap turns if the other team has players
+            if (currentTeam === 1 && team2.length > 0) currentTeam = 2;
+            else if (currentTeam === 2 && team1.length > 0) currentTeam = 1;
+            loadQuestion();
+        }
+    }
+
+    function showMilestone() {
+        const overlay = document.getElementById('milestone-overlay');
+        const m = milestones[(questionsAnswered / 5) % milestones.length];
+        
+        document.getElementById('milestone-icon').innerText = m.icon;
+        document.getElementById('milestone-title').innerText = m.title;
+        document.getElementById('milestone-desc').innerText = m.desc;
+        
+        overlay.classList.add('active');
+    }
+
+    function closeMilestone() {
+        document.getElementById('milestone-overlay').classList.remove('active');
+        proceedToNext();
+    }
+
+    // --- SHOW RESULTS ---
+    function showResults() {
+        document.getElementById('screen-game').classList.add('hidden');
+        document.getElementById('scoreboard').style.display = 'none';
+        document.getElementById('turn-banner').classList.add('hidden');
+        document.getElementById('screen-results').classList.remove('hidden');
+
+        document.getElementById('final-s1').innerText = scores[1];
+        document.getElementById('final-s2').innerText = scores[2];
+
+        const winnerText = document.getElementById('winner-text');
+        if (scores[1] > scores[2]) {
+            winnerText.innerText = "Team 1 Wins! 🏆";
+            winnerText.style.color = "var(--team1)";
+        } else if (scores[2] > scores[1]) {
+            winnerText.innerText = "Team 2 Wins! 🏆";
+            winnerText.style.color = "var(--team2)";
+        } else {
+            winnerText.innerText = "It's a Tie! 🤝";
+            winnerText.style.color = "var(--primary)";
+        }
+    }
+</script>
+
+</body>
+</html>
